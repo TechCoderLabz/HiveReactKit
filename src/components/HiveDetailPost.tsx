@@ -320,6 +320,10 @@ export interface HiveDetailPostProps {
   reportedAuthors?: string[];
   /** Array of {author, permlink} posts/comments to hide from the current user's view. */
   reportedPosts?: { author: string; permlink: string }[];
+  /** Hide comments by these authors for every viewer, logged in or not
+   *  (e.g. spam or phishing lists). A short notice reports how many were
+   *  hidden. Forwarded to the comment section. */
+  isAuthorHidden?: (author: string) => boolean;
 
   // Theming
   /** URL to a Hive logo icon shown next to the payout value. Defaults to "/images/hive_logo.png". */
@@ -533,6 +537,7 @@ export function HiveDetailPost({
   templateApiBaseUrl,
   reportedAuthors,
   reportedPosts,
+  isAuthorHidden,
   hiveIconUrl = '/images/hive_logo.png',
   backgroundColor,
   onBack,
@@ -3158,6 +3163,7 @@ export function HiveDetailPost({
                 templateApiBaseUrl={templateApiBaseUrl}
                 reportedAuthors={reportedAuthors}
                 reportedPosts={reportedPosts}
+                isAuthorHidden={isAuthorHidden}
                 hiveIconUrl={hiveIconUrl}
                 onShareComment={onShareComment}
                 onTipComment={onTipComment}

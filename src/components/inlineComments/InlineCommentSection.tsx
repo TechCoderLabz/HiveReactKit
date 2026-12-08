@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
-import { Loader2, AlertCircle, RefreshCw, MessageCirclePlus, Search } from 'lucide-react';
+import { Loader2, AlertCircle, RefreshCw, MessageCirclePlus, Search, ShieldAlert } from 'lucide-react';
 import { apiService } from '@/services/apiService';
 import { Discussion } from '@/types/comment';
 import InlineCommentItem from './InlineCommentItem';
@@ -80,6 +80,10 @@ interface InlineCommentSectionProps {
   reportedAuthors?: string[];
   /** Specific posts/comments to hide for the current logged-in user. */
   reportedPosts?: { author: string; permlink: string }[];
+  /** Hide comments by these authors for every viewer, logged in or not.
+   *  Replies under a hidden comment are hidden with it. A one-line notice
+   *  above the list says how many comments were hidden. */
+  isAuthorHidden?: (author: string) => boolean;
   hiveIconUrl?: string;
   onShareComment?: (author: string, permlink: string) => void;
   onTipComment?: (author: string, permlink: string) => void;
@@ -191,6 +195,7 @@ export default function InlineCommentSection({
   templateApiBaseUrl,
   reportedAuthors,
   reportedPosts,
+  isAuthorHidden,
   hiveIconUrl,
   onShareComment,
   onTipComment,
@@ -291,18 +296,25 @@ export default function InlineCommentSection({
     );
   }, [searchQuery, comments]);
 
+  // Authors hidden for everyone (spam / phishing lists), logged in or not.
+  const { visibleComments, hiddenCount } = useMemo(() => {
+    if (!isAuthorHidden) return { visibleComments: searchFiltered, hiddenCount: 0 };
+    const visible = searchFiltered.filter((c) => !isAuthorHidden(c.author));
+    return { visibleComments: visible, hiddenCount: searchFiltered.length - visible.length };
+  }, [searchFiltered, isAuthorHidden]);
+
   // Reported authors/posts filter — only applies when currentUser is set
   const filteredComments = useMemo(() => {
-    if (!currentUser) return searchFiltered;
+    if (!currentUser) return visibleComments;
     const blockedAuthors = new Set((reportedAuthors ?? []).map((a) => a.toLowerCase()));
     const blockedPosts = new Set((reportedPosts ?? []).map((p) => `${p.author.toLowerCase()}/${p.permlink.toLowerCase()}`));
-    if (blockedAuthors.size === 0 && blockedPosts.size === 0) return searchFiltered;
-    return searchFiltered.filter((c) => {
+    if (blockedAuthors.size === 0 && blockedPosts.size === 0) return visibleComments;
+    return visibleComments.filter((c) => {
       if (blockedAuthors.has(c.author.toLowerCase())) return false;
       if (blockedPosts.has(`${c.author.toLowerCase()}/${c.permlink.toLowerCase()}`)) return false;
       return true;
     });
-  }, [searchFiltered, currentUser, reportedAuthors, reportedPosts]);
+  }, [visibleComments, currentUser, reportedAuthors, reportedPosts]);
 
   const sorted = useMemo(() => {
     if (!currentUser?.trim()) return filteredComments;
@@ -539,12 +551,27 @@ export default function InlineCommentSection({
         </div>
       )}
 
+      {/* Comments hidden for everyone (spam / phishing lists) */}
+      {!loading && !error && hiddenCount > 0 && (
+        <div
+          role="note"
+          className="flex items-start gap-2 mx-1 mb-2 px-3 py-2 rounded-lg border border-amber-500/40 bg-amber-500/10 text-xs text-amber-300"
+        >
+          <ShieldAlert className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
+          <span>
+            {hiddenCount === 1 ? '1 comment was hidden' : `${hiddenCount} comments were hidden`} because the
+            {hiddenCount === 1 ? ' account is' : ' accounts are'} listed for spam or phishing. Replies to
+            {hiddenCount === 1 ? ' it' : ' them'} are hidden too.
+          </span>
+        </div>
+      )}
+
       {/* Empty state */}
       {!loading && !error && topLevel.length === 0 && (
         <div className="flex flex-col items-center py-8 text-center">
           <MessageCirclePlus className="w-10 h-10 text-gray-600 mb-3" />
           <p className="text-sm text-gray-400">
-            {searchQuery ? 'No comments match your search' : 'No comments yet. Be the first!'}
+            {searchQuery ? 'No comments match your search' : hiddenCount > 0 ? 'No other comments yet.' : 'No comments yet. Be the first!'}
           </p>
         </div>
       )}
