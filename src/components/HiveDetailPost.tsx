@@ -1848,6 +1848,7 @@ export function HiveDetailPost({
     if (!container) return;
 
     const IPFS_GATEWAYS = [
+      'https://ipfs.3speak.tv',
       'https://ipfs.io',
       'https://cloudflare-ipfs.com',
       'https://gateway.pinata.cloud',
