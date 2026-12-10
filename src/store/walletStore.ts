@@ -35,21 +35,36 @@ const convertVestingSharesToHiveData = async (vestingShares: string) => {
   }
 };
 
+/**
+ * USD (HBD) price of 1 HIVE from a median price `{ base, quote }`.
+ * The price is always base / quote. Older nodes sent the quote as
+ * "1.000 HIVE", so `base` alone used to equal the price; nodes now send
+ * large totals on both sides (e.g. base "591962734.580 HBD", quote
+ * "18218803347.660 HIVE"), so reading `base` alone inflated every value by
+ * hundreds of millions. Returns 0 when the price can't be read.
+ */
+export const hivePriceFromMedian = (median: { base?: unknown; quote?: unknown } | null | undefined): number => {
+  const base = parseFloat(String(median?.base ?? "").split(" ")[0]);
+  const quote = parseFloat(String(median?.quote ?? "").split(" ")[0]);
+  if (!Number.isFinite(base) || !Number.isFinite(quote) || base <= 0 || quote <= 0) return 0;
+  return base / quote;
+};
+
 const getFeedHistory = async () => {
   const feedHistory = await dhiveClient.database.call("get_feed_history", []);
   const currentMedian = feedHistory.current_median_history;
-  // base: "0.059 HBD", quote: "1.000 HIVE" → 1 HBD = quote/base = 1.000/0.059 ≈ 16.95 HIVE
+  // 1 HIVE = base / quote HBD; 1 HBD = quote / base HIVE.
   const baseAmount = parseFloat(currentMedian.base.split(" ")[0]);
   const quoteAmount = parseFloat(currentMedian.quote.split(" ")[0]);
-  return { baseAmount, quoteAmount };
+  return { baseAmount, quoteAmount, hivePrice: hivePriceFromMedian(currentMedian) };
 };
 
 const convertHivetoUSDData = async (hiveAmount: string | number) => {
   try {
-    const { baseAmount } = await getFeedHistory();
+    const { hivePrice } = await getFeedHistory();
     const hiveAmountFloat =
       typeof hiveAmount === "string" ? parseFloat(hiveAmount) : hiveAmount;
-    return (baseAmount * hiveAmountFloat).toFixed(2);
+    return (hivePrice * hiveAmountFloat).toFixed(2);
   } catch (error) {
     console.error("Error in convertHivetoUSDData:", error);
     return "0";
