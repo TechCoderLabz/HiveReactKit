@@ -25,6 +25,7 @@ import type { Post } from '@/types/post';
 import { getHivePostLevel } from '@/utils/hivePostReferences';
 import { AttachmentStrip, parseBody, getWeb2Identity, Web2ProviderBadge, type Attachment } from './AttachmentStrip';
 import type { ThreeSpeakPlayerInjectedProps } from '../ThreeSpeakPlayer';
+import { rewriteSteemitImagesUrl } from '../../utils/steemitImages';
 
 interface ReSnapEmbedProps {
   /** Snap author whose post is being re-snapped. */
@@ -202,7 +203,7 @@ const ReSnapEmbed: FC<ReSnapEmbedProps> = ({
         <div className="flex items-center gap-3">
           {previewImage && (
             <img
-              src={previewImage}
+              src={rewriteSteemitImagesUrl(previewImage)}
               alt=""
               loading="lazy"
               className="h-16 w-16 shrink-0 rounded-md object-cover"

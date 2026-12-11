@@ -7,6 +7,7 @@
  * the 3Speak player resolves those itself.
  */
 import { BLOCKED_IMAGE_PLACEHOLDER, isBlockedImageUrl } from './blockedImageHosts'
+import { rewriteSteemitImagesUrl } from './steemitImages'
 
 const THREESPEAK_IPFS_GATEWAY = 'https://ipfs.3speak.tv'
 
@@ -62,8 +63,11 @@ export function proxyLegacyIpfsImageUrl(url: string): string {
   return `${THREESPEAK_IPFS_GATEWAY}/ipfs/${cidPath}`
 }
 
-/** `imageProxyFn` for the markdown renderer. */
+/**
+ * `imageProxyFn` for the markdown renderer: steemitimages.com URLs move to
+ * images.hive.blog (see steemitImages.ts), 3Speak IPFS images load directly.
+ */
 export function legacyIpfsImageProxyFn(url: string): string {
   if (!url) return url
-  return proxyLegacyIpfsImageUrl(url)
+  return proxyLegacyIpfsImageUrl(rewriteSteemitImagesUrl(url))
 }

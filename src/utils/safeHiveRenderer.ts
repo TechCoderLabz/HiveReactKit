@@ -8,6 +8,7 @@
  */
 import { createHiveRenderer as createBaseHiveRenderer, type HiveRendererOptions } from '@snapie/renderer'
 import { isBlockedImageUrl, stripBlockedImagesFromHtml } from './blockedImageHosts'
+import { rewriteSteemitImagesInText } from './steemitImages'
 
 export type { HiveRendererOptions }
 
@@ -19,7 +20,8 @@ export function createHiveRenderer(options?: HiveRendererOptions): (markdown: st
   const render = createBaseHiveRenderer(
     proxy ? { ...options, imageProxyFn: (url: string) => (isBlockedImageUrl(url) ? url : proxy(url)) } : options,
   )
-  return (markdown: string) => stripBlockedImagesFromHtml(render(markdown))
+  // steemitimages.com proxy URLs move to images.hive.blog first (see steemitImages.ts).
+  return (markdown: string) => stripBlockedImagesFromHtml(render(rewriteSteemitImagesInText(markdown)))
 }
 
 export const renderHiveMarkdown = createHiveRenderer()
