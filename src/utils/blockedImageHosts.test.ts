@@ -114,3 +114,16 @@ assert.ok(!proxied.includes('brokenimg'), proxied)
 assert.ok(render('![ok](https://files.peakd.com/a.png)').includes('files.peakd.com'))
 
 console.log('blockedImageHosts tests passed')
+
+// 3Speak IPFS images load straight from ipfs.3speak.tv (no images.hive.blog,
+// whose ipfs.io fetch is rate-limited and answered 403).
+const CID = 'QmQDrkcFqRZZiSCqWUGHRMkJ6zs7AaoSW4sdDRusEg6s7f'
+assert.equal(proxyLegacyIpfsImageUrl(`https://ipfs.3speak.tv/ipfs/${CID}`), `https://ipfs.3speak.tv/ipfs/${CID}`)
+assert.equal(proxyLegacyIpfsImageUrl(`https://ipfs-3speak.b-cdn.net/ipfs/${CID}`), `https://ipfs.3speak.tv/ipfs/${CID}`)
+assert.equal(proxyLegacyIpfsImageUrl(`ipfs://${CID}`), `https://ipfs.3speak.tv/ipfs/${CID}`)
+assert.equal(proxyLegacyIpfsImageUrl(`https://ipfs.3speak.tv/ipfs/${CID}/manifest.m3u8`), `https://ipfs.3speak.tv/ipfs/${CID}/manifest.m3u8`)
+assert.equal(proxyLegacyIpfsImageUrl('https://files.peakd.com/a.png'), 'https://files.peakd.com/a.png')
+const directHtml = renderWithProxy(`![pic](https://ipfs.3speak.tv/ipfs/${CID})`)
+assert.ok(directHtml.includes(`src="https://ipfs.3speak.tv/ipfs/${CID}"`), directHtml)
+assert.ok(!directHtml.includes('images.hive.blog'), directHtml)
+console.log('3Speak IPFS direct image tests passed')

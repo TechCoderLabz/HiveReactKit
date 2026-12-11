@@ -1,12 +1,14 @@
 /**
- * Display helper for images that were published to 3Speak's IPFS gateway.
- * That gateway no longer serves image bytes. Video manifests stay on their
- * original URL — the 3Speak player resolves those itself.
+ * Display helper for images published to 3Speak's IPFS gateway (and bare
+ * `ipfs://` image links). They load straight from https://ipfs.3speak.tv,
+ * not through images.hive.blog: the proxy fetched them from a public IPFS
+ * gateway (ipfs.io), which rate-limits it, so images.hive.blog answered 403
+ * and the images never showed. Video manifests stay on their original URL;
+ * the 3Speak player resolves those itself.
  */
 import { BLOCKED_IMAGE_PLACEHOLDER, isBlockedImageUrl } from './blockedImageHosts'
 
-const HIVE_IMAGE_PROXY = 'https://images.hive.blog'
-const PUBLIC_IPFS_GATEWAY = 'https://ipfs.io'
+const THREESPEAK_IPFS_GATEWAY = 'https://ipfs.3speak.tv'
 
 const VIDEO_PATH = /\.(?:mp4|webm|ogv|mov|m4v|m3u8)(?:$|\?)/i
 
@@ -46,8 +48,8 @@ function isLegacyThreeSpeakIpfsImage(url: string): boolean {
 }
 
 /**
- * Route a legacy 3Speak IPFS image (or a bare `ipfs://` image link) through
- * images.hive.blog, which fetches the bytes from a public IPFS gateway.
+ * Point a 3Speak IPFS image (any of its hosts, or a bare `ipfs://` image
+ * link) at https://ipfs.3speak.tv directly, with no image proxy.
  * Non-image URLs and video assets are returned unchanged.
  */
 export function proxyLegacyIpfsImageUrl(url: string): string {
@@ -57,8 +59,7 @@ export function proxyLegacyIpfsImageUrl(url: string): string {
   if (!trimmed || !isLegacyThreeSpeakIpfsImage(trimmed)) return trimmed
   const cidPath = extractIpfsCidPath(trimmed)
   if (!cidPath) return trimmed
-  const direct = `${PUBLIC_IPFS_GATEWAY}/ipfs/${cidPath}`
-  return `${HIVE_IMAGE_PROXY}/0x0/${direct}`
+  return `${THREESPEAK_IPFS_GATEWAY}/ipfs/${cidPath}`
 }
 
 /** `imageProxyFn` for the markdown renderer. */
