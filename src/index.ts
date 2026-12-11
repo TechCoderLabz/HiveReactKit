@@ -361,6 +361,7 @@ export {
   proxyLegacyIpfsImageUrl,
   legacyIpfsImageProxyFn,
 } from './utils/ipfsImageProxy';
+export { rewriteSteemitImagesUrl } from './utils/steemitImages';
 export {
   BLOCKED_IMAGE_TLDS,
   BLOCKED_IMAGE_PLACEHOLDER,

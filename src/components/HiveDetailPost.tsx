@@ -1856,6 +1856,7 @@ export function HiveDetailPost({
     const PROXY_PREFIXES = [
       /^https:\/\/images\.hive\.blog\/\d+x\d+\//,
       /^https:\/\/images\.hive\.blog\/p\//,
+      /^https:\/\/(?:www\.|cdn\.)?steemitimages\.com\/\d+x\d+\//,
       /^https:\/\/images\.ecency\.com\/\d+x\d+\//,
     ];
 

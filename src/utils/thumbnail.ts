@@ -1,4 +1,5 @@
 import { BLOCKED_IMAGE_PLACEHOLDER, isBlockedImageUrl } from './blockedImageHosts';
+import { rewriteSteemitImagesUrl } from './steemitImages';
 
 export const formatThumbnailUrl = (thumbnail?: string): string => {
   if (!thumbnail) {
@@ -16,7 +17,7 @@ export const formatThumbnailUrl = (thumbnail?: string): string => {
 
   // Handle already formatted URLs
   if (thumbnail.startsWith('http')) {
-    return thumbnail;
+    return rewriteSteemitImagesUrl(thumbnail);
   }
 
   // Handle relative paths
