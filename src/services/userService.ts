@@ -358,8 +358,10 @@ class UserService {
       if (!currentMedian || !currentMedian.base) {
         return '0.00';
       }
+      // 1 HIVE = base / quote HBD (the quote is no longer always 1.000 HIVE).
       const baseAmount = parseFloat(currentMedian.base.toString().split(' ')[0]);
-      const usdValue = voteValue * baseAmount;
+      const quoteAmount = parseFloat(String(currentMedian.quote ?? '1').split(' ')[0]) || 1;
+      const usdValue = voteValue * (baseAmount / quoteAmount);
 
       return usdValue.toFixed(2);
     } catch (error) {
