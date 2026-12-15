@@ -1,6 +1,8 @@
 /* eslint-disable prefer-const */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useEffect, useState, useRef, useCallback, useMemo } from "react";
+import { currentVotingPower } from '../../utils/manabar';
+import { pickProfileMetadata } from '../../utils/profileMetadata';
 import { useSupporterTierMap, getSupporterRing, getSupporterBadge, SupporterTierPill } from '@/context/SupporterTierContext';
 import {
   ArrowLeft,
@@ -1235,10 +1237,9 @@ const UserDetailProfile: React.FC<UserDetailProfileProps> = ({
         }
 
         // Calculate voting power
-        let votingPower: number | undefined;
-        if (account?.voting_power) {
-          votingPower = (account.voting_power / 10000) * 100;
-        }
+        // From the manabar with regeneration (account.voting_power is only
+        // the value stored at the last vote).
+        const votingPower = currentVotingPower(account).upvote;
 
         // Check if current user follows / has muted target. Both are
         // condenser_api.get_following calls — the third parameter is the
@@ -1258,39 +1259,18 @@ const UserDetailProfile: React.FC<UserDetailProfileProps> = ({
           }
         }
 
-        // Parse posting_json_metadata for fallback profile fields
-        let postingProfile: any = null;
-        if (account?.posting_json_metadata) {
-          try {
-            const parsed = JSON.parse(account.posting_json_metadata);
-            postingProfile = parsed?.profile;
-          } catch {
-            // Invalid JSON — ignore
-          }
-        }
-
-        // Also try json_metadata as another fallback
-        let jsonProfile: any = null;
-        if (account?.json_metadata) {
-          try {
-            const parsed = JSON.parse(account.json_metadata);
-            jsonProfile = parsed?.profile;
-          } catch {
-            // Invalid JSON — ignore
-          }
-        }
-
-        // Priority: posting_json_metadata > json_metadata > bridge.get_profile
-        const bridgeProfile = user.metadata?.profile;
+        // posting_json_metadata's profile when it has one, else json_metadata's
+        // (one source, no field mixing); bridge.get_profile only when neither has one.
+        const metaProfile: any = pickProfileMetadata(account) ?? user.metadata?.profile ?? {};
 
         const profileData: ProfileData = {
           username: user.name,
-          name: postingProfile?.name || jsonProfile?.name || bridgeProfile?.name,
-          about: postingProfile?.about || jsonProfile?.about || bridgeProfile?.about,
-          location: postingProfile?.location || jsonProfile?.location || bridgeProfile?.location,
-          website: postingProfile?.website || jsonProfile?.website || bridgeProfile?.website,
-          profileImage: postingProfile?.profile_image || jsonProfile?.profile_image || bridgeProfile?.profile_image,
-          coverImage: postingProfile?.cover_image || jsonProfile?.cover_image || bridgeProfile?.cover_image,
+          name: metaProfile.name || undefined,
+          about: metaProfile.about || undefined,
+          location: metaProfile.location || undefined,
+          website: metaProfile.website || undefined,
+          profileImage: metaProfile.profile_image || undefined,
+          coverImage: metaProfile.cover_image || undefined,
           followersCount: user.stats?.followers || 0,
           followingCount: user.stats?.following || 0,
           postsCount: user.post_count || 0,
@@ -1824,7 +1804,6 @@ const UserDetailProfile: React.FC<UserDetailProfileProps> = ({
               ]);
               const account = accounts?.[0];
               if (account) {
-                const HIVE_VOTING_MANA_REGENERATION_SECONDS = 5 * 60 * 60 * 24;
                 const parseAsset = (v: any) => parseFloat(String(v).split(" ")[0]) || 0;
 
                 // Effective vesting shares
@@ -1834,20 +1813,10 @@ const UserDetailProfile: React.FC<UserDetailProfileProps> = ({
                   parseAsset(account.delegated_vesting_shares);
                 const maxMana = effectiveVests * 1000000;
 
-                // Upvote power — regenerate from voting_manabar
-                const elapsedUp = Math.floor(Date.now() / 1000) - account.voting_manabar.last_update_time;
-                let currentManaUp = parseFloat(String(account.voting_manabar.current_mana)) +
-                  (elapsedUp * maxMana) / HIVE_VOTING_MANA_REGENERATION_SECONDS;
-                if (currentManaUp > maxMana) currentManaUp = maxMana;
-                const upvotePower = maxMana > 0 ? (currentManaUp / maxMana) * 100 : 0;
-
-                // Downvote power — regenerate from downvote_manabar
-                const maxManaDown = maxMana / 4;
-                const elapsedDown = Math.floor(Date.now() / 1000) - account.downvote_manabar.last_update_time;
-                let currentManaDown = parseFloat(String(account.downvote_manabar.current_mana)) +
-                  (elapsedDown * maxManaDown) / HIVE_VOTING_MANA_REGENERATION_SECONDS;
-                if (currentManaDown > maxManaDown) currentManaDown = maxManaDown;
-                const downvotePower = maxManaDown > 0 ? (currentManaDown / maxManaDown) * 100 : 0;
+                // Upvote / downvote power — regenerated from the manabars
+                const { upvote: upNow, downvote: downNow } = currentVotingPower(account);
+                const upvotePower = upNow ?? 0;
+                const downvotePower = downNow ?? 0;
 
                 // Resource credits (regenerates linearly over 5 days = 432,000s)
                 let resourceCredits = 0;

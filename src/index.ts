@@ -385,3 +385,5 @@ export { composeImageEdit } from './utils/imageEdit';
 export type { ImageEdit } from './utils/imageEdit';
 
 export { WindowedList, FEED_RENDER_WINDOW_SIZE, type WindowedListProps } from './components/common/WindowedList';
+export { currentVotingPower, effectiveVests } from './utils/manabar';
+export { pickProfileMetadata } from './utils/profileMetadata';
